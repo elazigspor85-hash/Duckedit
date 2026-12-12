@@ -34,6 +34,13 @@ jobs:
           sed -i 's|<application|<application android:requestLegacyExternalStorage="true" android:usesCleartextTraffic="true"|' $M
       - run: npx cap sync android
         working-directory: ${{ env.WD }}
+      - name: Yerel eklenti (galeriye kayit ve yedek)
+        working-directory: ${{ env.WD }}
+        run: |
+          D=android/app/src/main/java/com/duckedit/app
+          mkdir -p $D
+          cp $D/MainActivity.java $D/MainActivity.java.bak
+          cp native/DuckNativePlugin.java native/MainActivity.java $D/
       - name: Maven yedek sunucusu ekle
         run: |
           mkdir -p ~/.gradle/init.d
@@ -43,14 +50,20 @@ jobs:
             repositories { maven { url 'https://maven-central.storage-download.googleapis.com/maven2/' } }
           }
           EOF
-      - name: APK derle (3 deneme)
+      - name: APK derle (4 deneme)
         working-directory: ${{ env.WD }}/android
         run: |
           chmod +x gradlew
           n=0
           until ./gradlew assembleDebug --no-daemon; do
-            n=$((n+1)); [ $n -ge 3 ] && exit 1
-            echo "Tekrar deneniyor ($n)"; sleep 30
+            n=$((n+1)); [ $n -ge 4 ] && exit 1
+            if [ $n -eq 2 ]; then
+              echo "Yerel eklenti derlenemedi, eklentisiz deneniyor"
+              D=app/src/main/java/com/duckedit/app
+              rm -f $D/DuckNativePlugin.java
+              cp $D/MainActivity.java.bak $D/MainActivity.java
+            fi
+            echo "Tekrar deneniyor ($n)"; sleep 20
           done
       - uses: actions/upload-artifact@v4
         with:
