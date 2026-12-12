@@ -34,8 +34,24 @@ jobs:
           sed -i 's|<application|<application android:requestLegacyExternalStorage="true" android:usesCleartextTraffic="true"|' $M
       - run: npx cap sync android
         working-directory: ${{ env.WD }}
-      - run: chmod +x gradlew && ./gradlew assembleDebug
+      - name: Maven yedek sunucusu ekle
+        run: |
+          mkdir -p ~/.gradle/init.d
+          cat > ~/.gradle/init.d/mirror.gradle <<'EOF'
+          allprojects {
+            buildscript { repositories { maven { url 'https://maven-central.storage-download.googleapis.com/maven2/' } } }
+            repositories { maven { url 'https://maven-central.storage-download.googleapis.com/maven2/' } }
+          }
+          EOF
+      - name: APK derle (3 deneme)
         working-directory: ${{ env.WD }}/android
+        run: |
+          chmod +x gradlew
+          n=0
+          until ./gradlew assembleDebug --no-daemon; do
+            n=$((n+1)); [ $n -ge 3 ] && exit 1
+            echo "Tekrar deneniyor ($n)"; sleep 30
+          done
       - uses: actions/upload-artifact@v4
         with:
           name: DuckEdit-apk
